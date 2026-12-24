@@ -14,6 +14,9 @@ struct retro_system_info {
 };
 
 typedef void (*retro_get_system_info_fn)(struct retro_system_info *info);
+typedef int (*snd_dlpath_fn)(char *path, size_t path_len, const char *name);
+typedef void *(*snd_dlopen_fn)(const char *file, int mode, char *errbuf, size_t errbuflen);
+typedef int (*snd_dlclose_fn)(void *handle);
 
 static bool has_ext(const char *exts, const char *needle) {
     if (!exts) return false;
@@ -29,9 +32,61 @@ static bool has_ext(const char *exts, const char *needle) {
     return false;
 }
 
+static int probe_alsa_plugin(const char *plugin_name, const char *expected_path) {
+    void *alsa = dlopen("libasound.so.2", RTLD_NOW);
+    if (!alsa) {
+        fprintf(stderr, "dlopen(libasound.so.2) failed: %s\n", dlerror());
+        return 1;
+    }
+
+    snd_dlpath_fn dlpath_fn = NULL;
+    snd_dlopen_fn dlopen_fn = NULL;
+    snd_dlclose_fn dlclose_fn = NULL;
+    *(void **)(&dlpath_fn) = dlsym(alsa, "snd_dlpath");
+    *(void **)(&dlopen_fn) = dlsym(alsa, "snd_dlopen");
+    *(void **)(&dlclose_fn) = dlsym(alsa, "snd_dlclose");
+    if (!dlpath_fn || !dlopen_fn || !dlclose_fn) {
+        fprintf(stderr, "libasound.so.2 missing snd_dlpath/snd_dlopen/snd_dlclose\n");
+        dlclose(alsa);
+        return 1;
+    }
+
+    char resolved[1024];
+    memset(resolved, 0, sizeof(resolved));
+    if (dlpath_fn(resolved, sizeof(resolved), plugin_name) != 0) {
+        fprintf(stderr, "snd_dlpath(%s) failed\n", plugin_name);
+        dlclose(alsa);
+        return 1;
+    }
+    printf("alsa_plugin_resolved=%s\n", resolved);
+    if (strcmp(resolved, expected_path) != 0) {
+        fprintf(stderr, "snd_dlpath mismatch: got '%s', expected '%s'\n", resolved, expected_path);
+        dlclose(alsa);
+        return 1;
+    }
+
+    char errbuf[512];
+    memset(errbuf, 0, sizeof(errbuf));
+    void *plugin = dlopen_fn(plugin_name, RTLD_NOW, errbuf, sizeof(errbuf));
+    if (!plugin) {
+        fprintf(stderr, "snd_dlopen(%s) failed: %s\n", plugin_name, errbuf);
+        dlclose(alsa);
+        return 1;
+    }
+    printf("alsa_plugin_loaded=1\n");
+    dlclose_fn(plugin);
+    dlclose(alsa);
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 4 && strcmp(argv[1], "--alsa-plugin") == 0) {
+        return probe_alsa_plugin(argv[2], argv[3]);
+    }
     if (argc != 2) {
-        fprintf(stderr, "usage: %s <libretro_core.so>\n", argv[0]);
+        fprintf(stderr, "usage: %s <libretro_core.so>\n"
+                        "       %s --alsa-plugin <plugin.so> <expected_path>\n",
+                argv[0], argv[0]);
         return 2;
     }
     void *handle = dlopen(argv[1], RTLD_NOW);

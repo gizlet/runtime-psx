@@ -77,6 +77,7 @@ content=$work/content
 mkdir -p "$content/bios"
 python3 -I "$project/tests/make_psx_exe.py" "$content"
 printf 'host-smoke-zh-bios\n' > "$content/bios/custom_zh.bin"
+chmod -R a+rX "$rt1" "$content"
 chmod -R a-w "$content"
 
 # 1. Non-root without GIZLET_RUNNER_ROOT must fail cleanly.

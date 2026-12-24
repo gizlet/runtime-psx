@@ -197,6 +197,7 @@ printf 'pkg-custom-zh-bios-placeholder\n' > "$content/bios/custom_zh_font.bin"
 printf 'pkg-5501-placeholder\n' > "$content/bios/scph5501.bin"
 ln -s /etc/passwd "$content/bios/escape.bin"
 printf 'user-owned-5501\n' > "$save/system/scph5501.bin"
+chmod -R a+rX "$rt1" "$rootfs" "$content" "$mock_bin"
 chmod -R a-w "$content"
 
 cat > "$mock_bin/gizlet" <<'EOF'
@@ -256,10 +257,7 @@ PATH="$mock_bin:$PATH" \
     GIZLET_RUNTIME_1="$rt1" \
     GIZLET_RUNNER_ROOT="$rootfs" \
     GIZLET_APP_ID="io.test.psx" \
-    "$launch_bin" run \
-        --dir="$content" \
-        --entry="roms/test.exe" \
-        --save="$save" \
+    "$launch_bin" run --dir="$content" --entry="roms/test.exe" --save="$save" \
         -- --max-frames=120 --verbose --appendconfig /save/headless.cfg \
         > "$work/e2e.log" 2>&1 || {
     cat "$work/e2e.log" >&2
@@ -350,15 +348,27 @@ for cmd in /proc/[0-9]*/cmdline; do
     fi
 done
 
-step "Verify PipeWire environment variables and optional /run/pipewire ro bind mount"
+step "Verify PipeWire + ALSA_PLUGIN_DIR plugin loading and child credentials/capabilities"
+mkdir -p "$rt1/lib/alsa-lib"
+cp "$core_so" "$rt1/lib/alsa-lib/libasound_module_pcm_pipewire.so"
+chmod 0755 "$rt1/lib/alsa-lib/libasound_module_pcm_pipewire.so"
+cp "$core_probe" "$probe_root/usr/bin/core_probe"
+chmod 0755 "$probe_root/usr/bin/core_probe"
+ln -sf busybox "$probe_root/bin/awk"
+ln -sf busybox "$probe_root/bin/grep"
 cat > "$probe_root/usr/bin/retroarch" <<'EOF'
 #!/bin/sh
 set -eu
 {
+    printf 'ALSA_PLUGIN_DIR=%s\n' "${ALSA_PLUGIN_DIR:-}"
     printf 'PIPEWIRE_RUNTIME_DIR=%s\n' "${PIPEWIRE_RUNTIME_DIR:-}"
     printf 'PIPEWIRE_CONFIG_DIR=%s\n' "${PIPEWIRE_CONFIG_DIR:-}"
     printf 'PIPEWIRE_MODULE_DIR=%s\n' "${PIPEWIRE_MODULE_DIR:-}"
     printf 'SPA_PLUGIN_DIR=%s\n' "${SPA_PLUGIN_DIR:-}"
+    /usr/bin/core_probe --alsa-plugin \
+        libasound_module_pcm_pipewire.so \
+        /data/device/runtime/1/lib/alsa-lib/libasound_module_pcm_pipewire.so
+    /bin/awk '/^(Uid|Gid|Groups|NoNewPrivs|CapInh|CapPrm|CapEff|CapBnd|CapAmb):/ { print }' /proc/self/status
     if [ -d /run/pipewire ]; then
         printf 'PW_DIR=1\n'
         [ -f /run/pipewire/probe-marker ] && printf 'PW_MARKER=1\n' || printf 'PW_MARKER=0\n'
@@ -384,10 +394,27 @@ mkdir -p "$pw_save_absent"
 GIZLET_RUNTIME_1="$rt1" \
     GIZLET_RUNNER_ROOT="$probe_root" \
     "$launch_bin" run --dir="$content" --entry="roms/test.exe" --save="$pw_save_absent" -- --core psx
+cat "$pw_save_absent/pw_probe.txt"
+grep -Fxq 'ALSA_PLUGIN_DIR=/data/device/runtime/1/lib/alsa-lib' "$pw_save_absent/pw_probe.txt" || fail "missing ALSA_PLUGIN_DIR"
+grep -Fxq 'alsa_plugin_resolved=/data/device/runtime/1/lib/alsa-lib/libasound_module_pcm_pipewire.so' "$pw_save_absent/pw_probe.txt" || fail "ALSA snd_dlpath did not resolve Runtime 1 plugin dir"
+grep -Fxq 'alsa_plugin_loaded=1' "$pw_save_absent/pw_probe.txt" || fail "ALSA snd_dlopen did not load plugin from ALSA_PLUGIN_DIR"
 grep -Fxq 'PIPEWIRE_RUNTIME_DIR=/run/pipewire' "$pw_save_absent/pw_probe.txt" || fail "missing PIPEWIRE_RUNTIME_DIR"
 grep -Fxq 'PIPEWIRE_CONFIG_DIR=/data/device/runtime/1/share/pipewire' "$pw_save_absent/pw_probe.txt" || fail "missing PIPEWIRE_CONFIG_DIR"
 grep -Fxq 'PIPEWIRE_MODULE_DIR=/data/device/runtime/1/lib/pipewire-0.3' "$pw_save_absent/pw_probe.txt" || fail "missing PIPEWIRE_MODULE_DIR"
 grep -Fxq 'SPA_PLUGIN_DIR=/data/device/runtime/1/lib/spa-0.2' "$pw_save_absent/pw_probe.txt" || fail "missing SPA_PLUGIN_DIR"
+grep -Eq '^NoNewPrivs:[[:space:]]+1$' "$pw_save_absent/pw_probe.txt" || fail "child missing NoNewPrivs=1"
+for cap_field in CapInh CapPrm CapEff CapBnd CapAmb; do
+    grep -Eq "^${cap_field}:[[:space:]]+0000000000000000$" "$pw_save_absent/pw_probe.txt" || {
+        cat "$pw_save_absent/pw_probe.txt" >&2
+        fail "child retained capabilities in ${cap_field}"
+    }
+done
+uid_map_line=$(tr -s ' ' < /proc/self/uid_map | sed 's/^ //; s/ $//')
+if [ "$(id -u)" -eq 0 ] && [ "$uid_map_line" = "0 0 4294967295" ]; then
+    ! grep -Eq '^Uid:[[:space:]]+0[[:space:]]' "$pw_save_absent/pw_probe.txt" || fail "root launch did not drop UID 0"
+    ! grep -Eq '^Gid:[[:space:]]+0[[:space:]]' "$pw_save_absent/pw_probe.txt" || fail "root launch did not drop GID 0"
+    grep -Eq '^Groups:[[:space:]]*$' "$pw_save_absent/pw_probe.txt" || fail "root launch did not clear supplementary groups"
+fi
 if [ ! -e /run/pipewire ]; then
     grep -Fxq 'PW_DIR=0' "$pw_save_absent/pw_probe.txt" || fail "expected /run/pipewire absent when host lacks it"
 
