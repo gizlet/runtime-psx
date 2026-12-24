@@ -1,0 +1,35 @@
+{
+ "architecture": "arm64",
+ "packages": [
+  {
+   "name": "libretro-core-info",
+   "path": "pool/main/libr/libretro-core-info/libretro-core-info_1.20.0-1_all.deb",
+   "sha256": "e73ee642923ae47c64de9932681e3e361e62ebcc7dcb37a8159d65e4eb8a3f2d",
+   "size": 74232,
+   "version": "1.20.0-1"
+  },
+  {
+   "name": "libxkbcommon0",
+   "path": "pool/main/libx/libxkbcommon/libxkbcommon0_1.13.1-1_arm64.deb",
+   "sha256": "4a124636e1acaab46b288f4b659f3eb0107402037cdd97f75d631d7641a688e8",
+   "size": 136032,
+   "version": "1.13.1-1"
+  },
+  {
+   "name": "libxxhash0",
+   "path": "pool/main/x/xxhash/libxxhash0_0.8.3-2+b2_arm64.deb",
+   "sha256": "4cf0681fffcf75305814bf2276a733f2cabd9bcf5fe18430c74441723343e467",
+   "size": 21488,
+   "version": "0.8.3-2+b2"
+  },
+  {
+   "name": "xkb-data",
+   "path": "pool/main/x/xkeyboard-config/xkb-data_2.48-1_all.deb",
+   "sha256": "b3b59c1c304c50739f3a8f9589e08d0e1427a0de98dd132d2607ed7a62d31cb9",
+   "size": 840784,
+   "version": "2.48-1"
+  }
+ ],
+ "snapshot": "20261208T000000Z",
+ "suite": "forky"
+}

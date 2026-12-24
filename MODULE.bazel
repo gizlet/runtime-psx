@@ -1,0 +1,37 @@
+module(
+    name = "gizlet_runtime_psx",
+    version = "0.1.0",
+)
+
+bazel_dep(name = "gizlet_os", version = "0.0.0")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_cc", version = "0.2.28")
+bazel_dep(name = "rules_rust", version = "0.75.0")
+bazel_dep(name = "rules_shell", version = "0.10.0")
+
+archive_override(
+    module_name = "gizlet_os",
+    integrity = "sha256-lSJZG4Mh4PPwxMRcfs5Ykzf+2nsErLgWOEHyevPxlI0=",
+    strip_prefix = "os-d5a50933b374918d328e13f5604b514b26dc565f",
+    urls = ["https://github.com/gizlet/os/archive/d5a50933b374918d328e13f5604b514b26dc565f.tar.gz"],
+)
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2024",
+    versions = ["1.100.0"],
+)
+use_repo(rust, "rust_toolchains")
+register_toolchains("@rust_toolchains//:all")
+
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "pcsx_rearmed_src",
+    downloaded_file_path = "pcsx_rearmed-e18c57469424764a191275868fa292da5899cb42.tar.gz",
+    sha256 = "cab06e724c17d0b5122dcfa735d548f92fc5debc17a3a726ab792b8572024aff",
+    urls = ["https://github.com/libretro/pcsx_rearmed/archive/e18c57469424764a191275868fa292da5899cb42.tar.gz"],
+)
+
+debian = use_extension("//runtime:debian.bzl", "debian")
+use_repo(debian, "bookworm", "forky_build", "forky_runtime", "forky_test", "retroarch_source")

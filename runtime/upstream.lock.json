@@ -1,0 +1,13 @@
+{
+ "upstream": [
+  {
+   "name": "pcsx_rearmed",
+   "version": "r26+git20261214.e18c574",
+   "commit": "e18c57469424764a191275868fa292da5899cb42",
+   "filename": "pcsx_rearmed-e18c57469424764a191275868fa292da5899cb42.tar.gz",
+   "url": "https://github.com/libretro/pcsx_rearmed/archive/e18c57469424764a191275868fa292da5899cb42.tar.gz",
+   "sha256": "cab06e724c17d0b5122dcfa735d548f92fc5debc17a3a726ab792b8572024aff",
+   "license": "GPL-2.0-or-later"
+  }
+ ]
+}

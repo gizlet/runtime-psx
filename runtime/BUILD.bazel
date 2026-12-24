@@ -1,0 +1,76 @@
+load("@gizlet_os//devops/bazel/debian:defs.bzl", "debian_rootfs")
+load(":defs.bzl", "core_probe_build", "pcsx_rearmed_build", "psx_launcher", "psx_runtime", "retroarch_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "bookworm_packages.lock.json",
+    "build_packages.lock.json",
+    "runtime_packages.lock.json",
+    "sources.lock.json",
+    "test_packages.lock.json",
+    "upstream.lock.json",
+])
+
+debian_rootfs(
+    name = "build-root",
+    bootstrap_busybox = "@bookworm//:bootstrap/bin/busybox",
+    debs = "@bookworm//:debs",
+    tags = ["manual"],
+)
+
+retroarch_build(
+    name = "retroarch",
+    build_debs = "@forky_build//:debs",
+    out = "retroarch-aarch64.tar.gz",
+    root = ":build-root",
+    source_files = "@retroarch_source//:files",
+)
+
+pcsx_rearmed_build(
+    name = "pcsx_rearmed",
+    build_debs = "@forky_build//:debs",
+    out = "pcsx_rearmed-aarch64.tar.gz",
+    root = ":build-root",
+    source_archive = "@pcsx_rearmed_src//file",
+)
+
+psx_launcher(
+    name = "launcher",
+    srcs = [
+        "//src:bios_stage.c",
+        "//src:bios_stage.h",
+        "//src:cli.c",
+        "//src:cli.h",
+        "//src:container.c",
+        "//src:container.h",
+        "//src:input_cfg.c",
+        "//src:input_cfg.h",
+        "//src:main.c",
+    ],
+    build_debs = "@forky_build//:debs",
+    out = "launch",
+    root = ":build-root",
+)
+
+core_probe_build(
+    name = "core_probe",
+    build_debs = "@forky_build//:debs",
+    out = "core_probe.bin",
+    root = ":build-root",
+    src = "//tests:core_probe.c",
+)
+
+psx_runtime(
+    name = "runtime",
+    core_options_cfg = "//config:core-options.cfg",
+    defaults_cfg = "//config:defaults.cfg",
+    gizlet_cfg = "//config:gizlet.cfg",
+    launcher = ":launcher",
+    license_file = "//:LICENSE",
+    out = "runtime.sqfs",
+    pcsx_rearmed = ":pcsx_rearmed",
+    retroarch = ":retroarch",
+    root = ":build-root",
+    runtime_debs = "@forky_runtime//:debs",
+)
