@@ -58,6 +58,7 @@ int run_retroarch_container(const RunConfig *cfg) {
 #define CONTAINER_RA_SHARE "/usr/share/gizlet-psx"
 #define DEFAULT_UNPRIV_UID ((uid_t)20001)
 #define DEFAULT_UNPRIV_GID ((gid_t)20001)
+#define MAX_SUPP_GIDS 16
 
 typedef struct {
     int sfd;
@@ -529,8 +530,42 @@ static int chown_root_owned_tree(const char *path, uid_t uid, gid_t gid, int dep
     return rc;
 }
 
+static void add_supp_gid(gid_t *gids, size_t *count, gid_t primary_gid, gid_t g) {
+    if (g == 0 || g == primary_gid || *count >= MAX_SUPP_GIDS) return;
+    for (size_t i = 0; i < *count; i++) {
+        if (gids[i] == g) return;
+    }
+    gids[(*count)++] = g;
+}
+
+static void collect_device_gids_in_dir(const char *dir_path, bool match_chr, bool match_sock,
+                                       gid_t primary_gid, gid_t *gids, size_t *count) {
+    struct stat dir_st;
+    if (stat(dir_path, &dir_st) != 0 || !S_ISDIR(dir_st.st_mode)) return;
+    if ((dir_st.st_mode & (S_IRGRP | S_IXGRP)) != 0) {
+        add_supp_gid(gids, count, primary_gid, dir_st.st_gid);
+    }
+    DIR *d = opendir(dir_path);
+    if (!d) return;
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL) {
+        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+        char entry_path[PATH_MAX];
+        if (!fmt_path(entry_path, sizeof(entry_path), "%s/%s", dir_path, ent->d_name)) continue;
+        struct stat st;
+        if (lstat(entry_path, &st) != 0) continue;
+        bool want = (match_chr && S_ISCHR(st.st_mode)) ||
+                    (match_sock && S_ISSOCK(st.st_mode));
+        if (want && (st.st_mode & (S_IRGRP | S_IWGRP)) != 0) {
+            add_supp_gid(gids, count, primary_gid, st.st_gid);
+        }
+    }
+    closedir(d);
+}
+
 static int drop_child_privs_and_caps(bool userns_mode, bool drop_root,
-                                     uid_t target_uid, gid_t target_gid) {
+                                     uid_t target_uid, gid_t target_gid,
+                                     const gid_t *supp_gids, size_t supp_gid_count) {
     if (prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_CLEAR_ALL, 0, 0, 0) != 0 && errno != EINVAL) {
         return -1;
     }
@@ -545,7 +580,7 @@ static int drop_child_privs_and_caps(bool userns_mode, bool drop_root,
             errno = EINVAL;
             return -1;
         }
-        if (setgroups(0, NULL) != 0) return -1;
+        if (setgroups(supp_gid_count, supp_gid_count > 0 ? supp_gids : NULL) != 0) return -1;
         if (setresgid(target_gid, target_gid, target_gid) != 0) return -1;
         if (setresuid(target_uid, target_uid, target_uid) != 0) return -1;
     }
@@ -937,13 +972,25 @@ static int run_pid1_supervisor(const SupervisorCtx *ctx) {
     bool drop_root = (!ctx->userns_mode && geteuid() == 0);
     uid_t target_uid = DEFAULT_UNPRIV_UID;
     gid_t target_gid = DEFAULT_UNPRIV_GID;
+    gid_t supp_gids[MAX_SUPP_GIDS];
+    size_t supp_gid_count = 0;
     if (drop_root) {
         struct stat save_st;
-        if (stat(CONTAINER_SAVE_DIR, &save_st) == 0 &&
-            save_st.st_uid != 0 && save_st.st_gid != 0) {
-            target_uid = save_st.st_uid;
-            target_gid = save_st.st_gid;
+        if (stat(CONTAINER_SAVE_DIR, &save_st) == 0) {
+            if (save_st.st_uid != 0) {
+                target_uid = save_st.st_uid;
+            }
+            if (save_st.st_gid != 0) {
+                target_gid = save_st.st_gid;
+            } else if (save_st.st_uid != 0) {
+                target_gid = save_st.st_uid;
+            }
         }
+        collect_device_gids_in_dir("/dev/dri", true, false, target_gid, supp_gids, &supp_gid_count);
+        collect_device_gids_in_dir("/dev/input", true, false, target_gid, supp_gids, &supp_gid_count);
+        collect_device_gids_in_dir("/dev/snd", true, false, target_gid, supp_gids, &supp_gid_count);
+        collect_device_gids_in_dir("/run/pipewire", false, true, target_gid, supp_gids, &supp_gid_count);
+
         if (chown_root_owned_tree(CONTAINER_RA_RUN_DIR, target_uid, target_gid, 0) != 0) {
             fprintf(stderr, "launch: chown %s for uid %u: %s\n",
                     CONTAINER_RA_RUN_DIR, (unsigned)target_uid, strerror(errno));
@@ -970,7 +1017,8 @@ static int run_pid1_supervisor(const SupervisorCtx *ctx) {
         signal_monitor_close(ctx->signals);
         (void)setpgid(0, 0);
         (void)prctl(PR_SET_PDEATHSIG, SIGTERM);
-        if (drop_child_privs_and_caps(ctx->userns_mode, drop_root, target_uid, target_gid) != 0) {
+        if (drop_child_privs_and_caps(ctx->userns_mode, drop_root, target_uid, target_gid,
+                                      supp_gids, supp_gid_count) != 0) {
             fprintf(stderr, "launch: drop privileges/capabilities failed: %s\n", strerror(errno));
             _exit(126);
         }

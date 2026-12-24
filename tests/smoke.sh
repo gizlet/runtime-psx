@@ -372,6 +372,9 @@ set -eu
     if [ -d /run/pipewire ]; then
         printf 'PW_DIR=1\n'
         [ -f /run/pipewire/probe-marker ] && printf 'PW_MARKER=1\n' || printf 'PW_MARKER=0\n'
+        if [ -S /run/pipewire/probe-sock ]; then
+            /usr/bin/core_probe --unix-sock /run/pipewire/probe-sock
+        fi
         if ( : > /run/pipewire/write-test ) 2>/dev/null; then
             printf 'PW_WRITABLE=1\n'
         else
@@ -413,7 +416,24 @@ uid_map_line=$(tr -s ' ' < /proc/self/uid_map | sed 's/^ //; s/ $//')
 if [ "$(id -u)" -eq 0 ] && [ "$uid_map_line" = "0 0 4294967295" ]; then
     ! grep -Eq '^Uid:[[:space:]]+0[[:space:]]' "$pw_save_absent/pw_probe.txt" || fail "root launch did not drop UID 0"
     ! grep -Eq '^Gid:[[:space:]]+0[[:space:]]' "$pw_save_absent/pw_probe.txt" || fail "root launch did not drop GID 0"
-    grep -Eq '^Groups:[[:space:]]*$' "$pw_save_absent/pw_probe.txt" || fail "root launch did not clear supplementary groups"
+    ! grep -Eq '^Groups:.*[[:space:]]0([[:space:]]|$)' "$pw_save_absent/pw_probe.txt" || fail "root launch retained GID 0 in supplementary groups"
+
+    # Verify save directory owned by 20002:0 (mode 0700) honors UID 20002 with non-zero GID.
+    pw_save_20002=$work/pw_save_20002
+    mkdir -p "$pw_save_20002"
+    chown 20002:0 "$pw_save_20002"
+    chmod 0700 "$pw_save_20002"
+    GIZLET_RUNTIME_1="$rt1" \
+        GIZLET_RUNNER_ROOT="$probe_root" \
+        "$launch_bin" run --dir="$content" --entry="roms/test.exe" --save="$pw_save_20002" -- --core psx
+    grep -Eq '^Uid:[[:space:]]+20002[[:space:]]+20002[[:space:]]+20002[[:space:]]+20002$' "$pw_save_20002/pw_probe.txt" || {
+        cat "$pw_save_20002/pw_probe.txt" >&2
+        fail "root launch did not honor save-owner UID 20002 when save GID is 0"
+    }
+    grep -Eq '^Gid:[[:space:]]+20002[[:space:]]+20002[[:space:]]+20002[[:space:]]+20002$' "$pw_save_20002/pw_probe.txt" || {
+        cat "$pw_save_20002/pw_probe.txt" >&2
+        fail "root launch did not substitute non-zero GID for 20002:0 save dir"
+    }
 fi
 if [ ! -e /run/pipewire ]; then
     grep -Fxq 'PW_DIR=0' "$pw_save_absent/pw_probe.txt" || fail "expected /run/pipewire absent when host lacks it"
@@ -421,11 +441,50 @@ if [ ! -e /run/pipewire ]; then
     if mkdir -p /run/pipewire 2>/dev/null; then
         created_pw_dir=1
         printf 'ok\n' > /run/pipewire/probe-marker
+        pw_sock_pid=""
+        if [ "$(id -u)" -eq 0 ] && [ "$uid_map_line" = "0 0 4294967295" ]; then
+            python3 - <<'PY' &
+import os, pathlib, socket
+sock_path = "/run/pipewire/probe-sock"
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.bind(sock_path)
+os.chown(sock_path, 0, 44)
+os.chmod(sock_path, 0o660)
+s.listen(4)
+pathlib.Path("/run/pipewire/probe-sock.ready").write_text("ready\n")
+s.settimeout(15)
+try:
+    conn, _ = s.accept()
+    conn.close()
+except TimeoutError:
+    pass
+s.close()
+PY
+            pw_sock_pid=$!
+            tries=0
+            while [ ! -f /run/pipewire/probe-sock.ready ] && [ "$tries" -lt 100 ]; do
+                sleep 0.05
+                tries=$((tries + 1))
+            done
+        fi
         pw_save_present=$work/pw_save_present
         mkdir -p "$pw_save_present"
         GIZLET_RUNTIME_1="$rt1" \
             GIZLET_RUNNER_ROOT="$probe_root" \
             "$launch_bin" run --dir="$content" --entry="roms/test.exe" --save="$pw_save_present" -- --core psx
+        if [ -n "$pw_sock_pid" ]; then
+            wait "$pw_sock_pid" 2>/dev/null || true
+            grep -Fxq 'unix_sock_connected=1' "$pw_save_present/pw_probe.txt" || {
+                cat "$pw_save_present/pw_probe.txt" >&2
+                fail "dropped-root child could not connect to 0660 root:44 /run/pipewire/probe-sock"
+            }
+            grep -Eq '^Groups:.*[[:space:]]44([[:space:]]|$)' "$pw_save_present/pw_probe.txt" || {
+                cat "$pw_save_present/pw_probe.txt" >&2
+                fail "dropped-root child missing device/socket supplementary group 44"
+            }
+            ! grep -Eq '^Groups:.*[[:space:]]0([[:space:]]|$)' "$pw_save_present/pw_probe.txt" || \
+                fail "dropped-root child unexpectedly has GID 0"
+        fi
         grep -Fxq 'PW_DIR=1' "$pw_save_present/pw_probe.txt" || fail "expected /run/pipewire mounted when host has it"
         grep -Fxq 'PW_MARKER=1' "$pw_save_present/pw_probe.txt" || fail "host /run/pipewire marker missing in container"
         grep -Fxq 'PW_WRITABLE=0' "$pw_save_present/pw_probe.txt" || fail "/run/pipewire unexpectedly writable in container"

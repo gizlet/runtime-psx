@@ -4,6 +4,9 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 struct retro_system_info {
     const char *library_name;
@@ -79,9 +82,37 @@ static int probe_alsa_plugin(const char *plugin_name, const char *expected_path)
     return 0;
 }
 
+static int probe_unix_sock(const char *sock_path) {
+    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0) {
+        perror("socket");
+        return 1;
+    }
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    if (strlen(sock_path) >= sizeof(addr.sun_path)) {
+        fprintf(stderr, "socket path too long: %s\n", sock_path);
+        close(fd);
+        return 1;
+    }
+    strcpy(addr.sun_path, sock_path);
+    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        perror("connect");
+        close(fd);
+        return 1;
+    }
+    printf("unix_sock_connected=1\n");
+    close(fd);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc == 4 && strcmp(argv[1], "--alsa-plugin") == 0) {
         return probe_alsa_plugin(argv[2], argv[3]);
+    }
+    if (argc == 3 && strcmp(argv[1], "--unix-sock") == 0) {
+        return probe_unix_sock(argv[2]);
     }
     if (argc != 2) {
         fprintf(stderr, "usage: %s <libretro_core.so>\n"
