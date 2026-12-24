@@ -1,0 +1,29 @@
+load("//runtime:defs.bzl", "psx_vm_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "core_probe.c",
+])
+
+psx_vm_test(
+    name = "smoke_test",
+    src = "smoke.sh",
+    cpus = 4,
+    data = [
+        "make_psx_exe.py",
+        "//runtime:core_probe",
+        "//runtime:launcher",
+        "//runtime:runtime",
+        "@forky_test//:debs",
+        "@forky_test//:standalone_debs",
+    ],
+    guest_args = [
+        "$(rootpath //runtime:runtime)",
+        "$(rootpath //runtime:launcher)",
+        "$(rootpath //runtime:core_probe)",
+        "$(rootpath make_psx_exe.py)",
+    ],
+    mem = 4096,
+    root = "//runtime:build-root",
+)

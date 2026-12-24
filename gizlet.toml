@@ -1,0 +1,23 @@
+id = "io.gizlet.runtime-psx"
+name = "PlayStation Runtime"
+version = "0.1.0"
+kind = "runtime"
+description = "Shared RetroArch + PCSX ReARMed (ARM64 Dynarec + NEON) PlayStation runtime for Gizlet OS."
+color = "#2C3A4F"
+license = "GPL-3.0-or-later"
+runtime = 1
+
+[names]
+zh-CN = "PlayStation 运行时"
+
+[descriptions]
+zh-CN = "基于 RetroArch 与 PCSX ReARMed（ARM64 动态重编译 + NEON）的质子 OS 共享 PlayStation 运行时。"
+
+[links]
+website = "https://github.com/libretro/pcsx_rearmed"
+
+[[packages]]
+target = "aarch64-unknown-linux-gnu"
+tier = "lite"
+entry = "bin/launch"
+rootfs = "runtime.sqfs"

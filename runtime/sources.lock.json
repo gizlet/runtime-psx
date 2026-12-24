@@ -1,0 +1,156 @@
+{
+ "snapshot": "20261208T000000Z",
+ "sources": [
+  {
+   "files": [
+    {
+     "filename": "glibc_2.43-8.debian.tar.xz",
+     "path": "pool/main/g/glibc/glibc_2.43-8.debian.tar.xz",
+     "sha256": "740abf6034b089f8c877b7128aad2ad796e3412387e01104bda82aedbeab9374",
+     "size": 530076
+    },
+    {
+     "filename": "glibc_2.43-8.dsc",
+     "path": "pool/main/g/glibc/glibc_2.43-8.dsc",
+     "sha256": "74a1b46d91067a4ddd88af9842b1de74be59729e012df95533d32521b0562980",
+     "size": 8571
+    },
+    {
+     "filename": "glibc_2.43.orig.tar.xz",
+     "path": "pool/main/g/glibc/glibc_2.43.orig.tar.xz",
+     "sha256": "b8f0d50a7d4255658efe1f608cacdc4be82bb3c009875626df5968cc64c58880",
+     "size": 21553420
+    }
+   ],
+   "name": "glibc",
+   "version": "2.43-8"
+  },
+  {
+   "files": [
+    {
+     "filename": "libretro-core-info_1.20.0-1.debian.tar.xz",
+     "path": "pool/main/libr/libretro-core-info/libretro-core-info_1.20.0-1.debian.tar.xz",
+     "sha256": "83efccc8e4836b8c52ca23fef41bca87fad9643503e98ba2a573ac1069d1bda3",
+     "size": 2132
+    },
+    {
+     "filename": "libretro-core-info_1.20.0-1.dsc",
+     "path": "pool/main/libr/libretro-core-info/libretro-core-info_1.20.0-1.dsc",
+     "sha256": "2bf3466a0d2c0012414e52154fe0c550366bad0ada6f95f41ff65bf273f01f64",
+     "size": 1424
+    },
+    {
+     "filename": "libretro-core-info_1.20.0.orig.tar.gz",
+     "path": "pool/main/libr/libretro-core-info/libretro-core-info_1.20.0.orig.tar.gz",
+     "sha256": "78bb4c1c625bddd5a4fdd0a224d4feab4ae6b7f7e112e24d7d313c5d80ec216c",
+     "size": 91536
+    }
+   ],
+   "name": "libretro-core-info",
+   "version": "1.20.0-1"
+  },
+  {
+   "files": [
+    {
+     "filename": "libxkbcommon_1.13.1-1.debian.tar.xz",
+     "path": "pool/main/libx/libxkbcommon/libxkbcommon_1.13.1-1.debian.tar.xz",
+     "sha256": "7fd4bf7ebfc4c0c8f5bf75b59f9ad8c697618f07ed52feff135113c4ab2d56c9",
+     "size": 8628
+    },
+    {
+     "filename": "libxkbcommon_1.13.1-1.dsc",
+     "path": "pool/main/libx/libxkbcommon/libxkbcommon_1.13.1-1.dsc",
+     "sha256": "c91012642eaa49c35e630be3be1cc56b96d25eeb20a06dbe4bdbf529c19e7913",
+     "size": 2812
+    },
+    {
+     "filename": "libxkbcommon_1.13.1.orig.tar.gz",
+     "path": "pool/main/libx/libxkbcommon/libxkbcommon_1.13.1.orig.tar.gz",
+     "sha256": "6802621c81b674e468d2346a8f6d9a48ba5c154b72434a1c9e1a3eaa29f36fb5",
+     "size": 1234757
+    }
+   ],
+   "name": "libxkbcommon",
+   "version": "1.13.1-1"
+  },
+  {
+   "files": [
+    {
+     "filename": "retroarch_1.22.2+dfsg-3.debian.tar.xz",
+     "path": "pool/main/r/retroarch/retroarch_1.22.2+dfsg-3.debian.tar.xz",
+     "sha256": "94bf148ee5ebe5b5a4361f38837e1a631150d97f1da52e21541c2416a51db00a",
+     "size": 28632
+    },
+    {
+     "filename": "retroarch_1.22.2+dfsg-3.dsc",
+     "path": "pool/main/r/retroarch/retroarch_1.22.2+dfsg-3.dsc",
+     "sha256": "42f174180bbe41f942b5e7a0989ca13ee2a9f9b0cd3336708a6fefe6e160dcaf",
+     "size": 2721
+    },
+    {
+     "filename": "retroarch_1.22.2+dfsg.orig.tar.xz",
+     "path": "pool/main/r/retroarch/retroarch_1.22.2+dfsg.orig.tar.xz",
+     "sha256": "5144c48eab7056367e73311a432309bd0f4efa9b964f3ef80d07648e6605655c",
+     "size": 12152700
+    }
+   ],
+   "name": "retroarch",
+   "version": "1.22.2+dfsg-3"
+  },
+  {
+   "files": [
+    {
+     "filename": "xkeyboard-config_2.48-1.debian.tar.xz",
+     "path": "pool/main/x/xkeyboard-config/xkeyboard-config_2.48-1.debian.tar.xz",
+     "sha256": "5a611277c6570a97b65f9175c48bf653fcb9074e5feb2670824cbf514e1816d9",
+     "size": 16660
+    },
+    {
+     "filename": "xkeyboard-config_2.48-1.dsc",
+     "path": "pool/main/x/xkeyboard-config/xkeyboard-config_2.48-1.dsc",
+     "sha256": "027c798c744abf31bd1cf9215121acf6a42b703c25ef135dadfdafac98608090",
+     "size": 2437
+    },
+    {
+     "filename": "xkeyboard-config_2.48.orig.tar.xz",
+     "path": "pool/main/x/xkeyboard-config/xkeyboard-config_2.48.orig.tar.xz",
+     "sha256": "b77041324f0109f77161ee43743fe04baa485866af8460d31e476ad3f7648fd5",
+     "size": 953316
+    },
+    {
+     "filename": "xkeyboard-config_2.48.orig.tar.xz.asc",
+     "path": "pool/main/x/xkeyboard-config/xkeyboard-config_2.48.orig.tar.xz.asc",
+     "sha256": "8e16b08c27882915b7656d81dd9f196c673d280265071752e18ae4e5f51fef24",
+     "size": 488
+    }
+   ],
+   "name": "xkeyboard-config",
+   "version": "2.48-1"
+  },
+  {
+   "files": [
+    {
+     "filename": "xxhash_0.8.3-2.debian.tar.xz",
+     "path": "pool/main/x/xxhash/xxhash_0.8.3-2.debian.tar.xz",
+     "sha256": "13824bfb2b2367225dfe3090d0ae050614f1c470a47db7232a2e9d4b2b14ad31",
+     "size": 5144
+    },
+    {
+     "filename": "xxhash_0.8.3-2.dsc",
+     "path": "pool/main/x/xxhash/xxhash_0.8.3-2.dsc",
+     "sha256": "9d1f7aaace7871fbdb8775d756c6eaca84e6ad5d8e9c6ac465b7e0adc06ff90c",
+     "size": 1969
+    },
+    {
+     "filename": "xxhash_0.8.3.orig.tar.gz",
+     "path": "pool/main/x/xxhash/xxhash_0.8.3.orig.tar.gz",
+     "sha256": "aae608dfe8213dfd05d909a57718ef82f30722c392344583d3f39050c7f29a80",
+     "size": 1147630
+    }
+   ],
+   "name": "xxhash",
+   "version": "0.8.3-2"
+  }
+ ],
+ "suite": "forky"
+}
