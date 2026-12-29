@@ -181,13 +181,19 @@ static void test_input_cfg(void) {
     assert(write_retroarch_input_cfg(GIZLET_DEFAULT_INPUT_SH, out1, "/run/content", err, sizeof(err)) == 0);
     char l1[512], a1[512];
     fmt_check(l1, sizeof(l1), out1, "/launch.cfg");
-    fmt_check(a1, sizeof(a1), out1, "/autoconfig/r36s_Gamepad.cfg");
+    fmt_check(a1, sizeof(a1), out1, "/autoconfig/Microsoft X-Box 360 pad.cfg");
     assert_line(l1, "rgui_browser_directory = \"/run/content\"");
     assert_line(l1, "menu_swap_ok_cancel_buttons = \"false\"");
     assert_line(l1, "input_analog_deadzone = \"0.2\"");
     assert_line(a1, "input_b_btn = \"0\"");
     assert_line(a1, "input_a_btn = \"1\"");
-    assert_line(a1, "input_enable_hotkey_btn = \"8\"");
+    assert_line(a1, "input_device = \"Microsoft X-Box 360 pad\"");
+    assert_line(a1, "input_y_btn = \"2\"");
+    assert_line(a1, "input_x_btn = \"3\"");
+    assert_line(a1, "input_l2_axis = \"+2\"");
+    assert_line(a1, "input_r2_axis = \"+5\"");
+    assert_line(a1, "input_enable_hotkey_btn = \"6\"");
+    assert_line(a1, "input_toggle_fast_forward_axis = \"+5\"");
 
     const char *swapped_sh =
         "GIZLET_INPUT_VERSION=1\n"
@@ -209,7 +215,7 @@ static void test_input_cfg(void) {
     assert(write_retroarch_input_cfg(swapped_sh, out2, "/run/content", err, sizeof(err)) == 0);
     char l2[512], a2[512];
     fmt_check(l2, sizeof(l2), out2, "/launch.cfg");
-    fmt_check(a2, sizeof(a2), out2, "/autoconfig/r36s_Gamepad.cfg");
+    fmt_check(a2, sizeof(a2), out2, "/autoconfig/Microsoft X-Box 360 pad.cfg");
     assert_line(l2, "menu_swap_ok_cancel_buttons = \"true\"");
     assert_line(a2, "input_b_btn = \"0\"");
     assert_line(a2, "input_a_btn = \"1\"");
@@ -223,7 +229,7 @@ static void test_input_cfg(void) {
     assert(write_retroarch_input_cfg(no_select_sh, out3, "/run/content", err, sizeof(err)) == 0);
     char l3[512], a3[512];
     fmt_check(l3, sizeof(l3), out3, "/launch.cfg");
-    fmt_check(a3, sizeof(a3), out3, "/autoconfig/r36s_Gamepad.cfg");
+    fmt_check(a3, sizeof(a3), out3, "/autoconfig/Microsoft X-Box 360 pad.cfg");
     assert_line(l3, "input_enable_hotkey = \"nul\"");
     assert_absent_prefix(a3, "input_enable_hotkey_btn");
 

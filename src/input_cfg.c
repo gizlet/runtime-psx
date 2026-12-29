@@ -61,27 +61,35 @@ const char GIZLET_DEFAULT_INPUT_SH[] =
 
 typedef struct {
     const char *pos;
-    const char *btn;
-} PosBtn;
+    const char *code;
+    bool is_axis;
+} PosBind;
 
-static const PosBtn POS_BTNS[] = {
-    {"south", "0"},
-    {"east", "1"},
-    {"north", "2"},
-    {"west", "3"},
-    {"left_shoulder", "4"},
-    {"right_shoulder", "5"},
-    {"left_trigger", "6"},
-    {"right_trigger", "7"},
-    {"back", "8"},
-    {"start", "9"},
-    {"guide", "10"},
-    {"left_stick", "11"},
-    {"right_stick", "12"},
-    {"dpad_up", "13"},
-    {"dpad_down", "14"},
-    {"dpad_left", "15"},
-    {"dpad_right", "16"},
+/*
+ * Canonical Gizlet OS Xbox 360 virtual gamepad (`Microsoft X-Box 360 pad`,
+ * 045e:028e v0x0110) Linux `xpad` udev indices:
+ *   EV_KEY: south=0, east=1, west=2 (BTN_NORTH/BTN_X), north=3 (BTN_WEST/BTN_Y),
+ *           L1=4, R1=5, back=6, start=7, guide=8, L3=9, R3=10
+ *   EV_ABS: LStick=0/1, L2=+2 (ABS_Z), RStick=3/4, R2=+5 (ABS_RZ), D-Pad=h0*
+ */
+static const PosBind POS_BINDS[] = {
+    {"south", "0", false},
+    {"east", "1", false},
+    {"west", "2", false},
+    {"north", "3", false},
+    {"left_shoulder", "4", false},
+    {"right_shoulder", "5", false},
+    {"back", "6", false},
+    {"start", "7", false},
+    {"guide", "8", false},
+    {"left_stick", "9", false},
+    {"right_stick", "10", false},
+    {"left_trigger", "+2", true},
+    {"right_trigger", "+5", true},
+    {"dpad_up", "h0up", false},
+    {"dpad_down", "h0down", false},
+    {"dpad_left", "h0left", false},
+    {"dpad_right", "h0right", false},
 };
 
 typedef struct {
@@ -203,27 +211,32 @@ static bool valid_deadzone(const char *s) {
     return end && *end == '\0' && v >= 0.0 && v <= 0.9;
 }
 
-static const char *pos_to_btn(const char *tok, size_t len) {
-    for (size_t i = 0; i < sizeof(POS_BTNS) / sizeof(POS_BTNS[0]); i++) {
-        if (strlen(POS_BTNS[i].pos) == len && strncmp(tok, POS_BTNS[i].pos, len) == 0) {
-            return POS_BTNS[i].btn;
+static const PosBind *pos_to_bind(const char *tok, size_t len) {
+    for (size_t i = 0; i < sizeof(POS_BINDS) / sizeof(POS_BINDS[0]); i++) {
+        if (strlen(POS_BINDS[i].pos) == len && strncmp(tok, POS_BINDS[i].pos, len) == 0) {
+            return &POS_BINDS[i];
         }
     }
     return NULL;
 }
 
-static const char *first_btn(const char *list) {
-    if (!list || !list[0]) return "";
+static const PosBind *first_bind(const char *list) {
+    if (!list || !list[0]) return NULL;
     const char *cur = list;
     while (*cur) {
         const char *comma = strchr(cur, ',');
         size_t len = comma ? (size_t)(comma - cur) : strlen(cur);
-        const char *btn = pos_to_btn(cur, len);
-        if (btn) return btn;
+        const PosBind *b = pos_to_bind(cur, len);
+        if (b) return b;
         if (!comma) break;
         cur = comma + 1;
     }
-    return "";
+    return NULL;
+}
+
+static void emit_pad_bind(FILE *af, const char *opt_base, const PosBind *b) {
+    if (!b) return;
+    fprintf(af, "%s_%s = \"%s\"\n", opt_base, b->is_axis ? "axis" : "btn", b->code);
 }
 
 static bool w3c_to_ra(const char *code, size_t len, char out[32]) {
@@ -514,7 +527,7 @@ int write_retroarch_input_cfg(const char *sh_text, const char *out_dir,
     char autoconfig_path[4096];
     if (snprintf(autoconfig_dir, sizeof(autoconfig_dir), "%s/autoconfig", out_dir) >= (int)sizeof(autoconfig_dir) ||
         snprintf(launch_path, sizeof(launch_path), "%s/launch.cfg", out_dir) >= (int)sizeof(launch_path) ||
-        snprintf(autoconfig_path, sizeof(autoconfig_path), "%s/autoconfig/r36s_Gamepad.cfg", out_dir) >= (int)sizeof(autoconfig_path)) {
+        snprintf(autoconfig_path, sizeof(autoconfig_path), "%s/autoconfig/Microsoft X-Box 360 pad.cfg", out_dir) >= (int)sizeof(autoconfig_path)) {
         snprintf(err, err_cap, "input-config: output path too long");
         kv_free(&store);
         return -1;
@@ -611,76 +624,74 @@ int write_retroarch_input_cfg(const char *sh_text, const char *out_dir,
      * RetroPad autoconfig so menus do not double-swap and standard SNES/NES/GBA
      * face-button gameplay keeps East=RetroPad-A and South=RetroPad-B.
      */
-    const char *btn_a = first_btn(kv_get(&store, "GIZLET_GAMEPAD_A"));
-    const char *btn_b = first_btn(kv_get(&store, "GIZLET_GAMEPAD_B"));
+    const PosBind *btn_a = first_bind(kv_get(&store, "GIZLET_GAMEPAD_A"));
+    const PosBind *btn_b = first_bind(kv_get(&store, "GIZLET_GAMEPAD_B"));
     if (swap_ab) {
-        const char *tmp = btn_a;
+        const PosBind *tmp = btn_a;
         btn_a = btn_b;
         btn_b = tmp;
     }
-    const char *btn_x = first_btn(kv_get(&store, "GIZLET_GAMEPAD_X"));
-    const char *btn_y = first_btn(kv_get(&store, "GIZLET_GAMEPAD_Y"));
-    const char *btn_l1 = first_btn(kv_get(&store, "GIZLET_GAMEPAD_L1"));
-    const char *btn_r1 = first_btn(kv_get(&store, "GIZLET_GAMEPAD_R1"));
-    const char *btn_l2 = first_btn(kv_get(&store, "GIZLET_GAMEPAD_L2"));
-    const char *btn_r2 = first_btn(kv_get(&store, "GIZLET_GAMEPAD_R2"));
-    const char *btn_select = first_btn(kv_get(&store, "GIZLET_GAMEPAD_SELECT"));
-    const char *btn_start = first_btn(kv_get(&store, "GIZLET_GAMEPAD_START"));
-    const char *btn_l3 = first_btn(kv_get(&store, "GIZLET_GAMEPAD_L3"));
-    const char *btn_r3 = first_btn(kv_get(&store, "GIZLET_GAMEPAD_R3"));
-    const char *btn_up = first_btn(kv_get(&store, "GIZLET_GAMEPAD_UP"));
-    const char *btn_down = first_btn(kv_get(&store, "GIZLET_GAMEPAD_DOWN"));
-    const char *btn_left = first_btn(kv_get(&store, "GIZLET_GAMEPAD_LEFT"));
-    const char *btn_right = first_btn(kv_get(&store, "GIZLET_GAMEPAD_RIGHT"));
+    const PosBind *btn_x = first_bind(kv_get(&store, "GIZLET_GAMEPAD_X"));
+    const PosBind *btn_y = first_bind(kv_get(&store, "GIZLET_GAMEPAD_Y"));
+    const PosBind *btn_l1 = first_bind(kv_get(&store, "GIZLET_GAMEPAD_L1"));
+    const PosBind *btn_r1 = first_bind(kv_get(&store, "GIZLET_GAMEPAD_R1"));
+    const PosBind *btn_l2 = first_bind(kv_get(&store, "GIZLET_GAMEPAD_L2"));
+    const PosBind *btn_r2 = first_bind(kv_get(&store, "GIZLET_GAMEPAD_R2"));
+    const PosBind *btn_select = first_bind(kv_get(&store, "GIZLET_GAMEPAD_SELECT"));
+    const PosBind *btn_start = first_bind(kv_get(&store, "GIZLET_GAMEPAD_START"));
+    const PosBind *btn_l3 = first_bind(kv_get(&store, "GIZLET_GAMEPAD_L3"));
+    const PosBind *btn_r3 = first_bind(kv_get(&store, "GIZLET_GAMEPAD_R3"));
+    const PosBind *btn_up = first_bind(kv_get(&store, "GIZLET_GAMEPAD_UP"));
+    const PosBind *btn_down = first_bind(kv_get(&store, "GIZLET_GAMEPAD_DOWN"));
+    const PosBind *btn_left = first_bind(kv_get(&store, "GIZLET_GAMEPAD_LEFT"));
+    const PosBind *btn_right = first_bind(kv_get(&store, "GIZLET_GAMEPAD_RIGHT"));
 
     fprintf(af, "input_driver = \"udev\"\n");
-    fprintf(af, "input_device = \"r36s_Gamepad\"\n");
-    fprintf(af, "input_device_display_name = \"R36S\"\n");
-    fprintf(af, "input_vendor_id = \"1\"\n");
-    fprintf(af, "input_product_id = \"4488\"\n");
+    fprintf(af, "input_device = \"Microsoft X-Box 360 pad\"\n");
+    fprintf(af, "input_device_display_name = \"Xbox 360 Controller\"\n");
+    fprintf(af, "input_vendor_id = \"1118\"\n");
+    fprintf(af, "input_product_id = \"654\"\n");
 
     const struct {
         const char *opt;
-        const char *val;
-    } PAD_BTNS[] = {
-        {"input_b_btn", btn_b},
-        {"input_a_btn", btn_a},
-        {"input_x_btn", btn_x},
-        {"input_y_btn", btn_y},
-        {"input_l_btn", btn_l1},
-        {"input_r_btn", btn_r1},
-        {"input_l2_btn", btn_l2},
-        {"input_r2_btn", btn_r2},
-        {"input_select_btn", btn_select},
-        {"input_start_btn", btn_start},
-        {"input_l3_btn", btn_l3},
-        {"input_r3_btn", btn_r3},
-        {"input_up_btn", btn_up},
-        {"input_down_btn", btn_down},
-        {"input_left_btn", btn_left},
-        {"input_right_btn", btn_right},
+        const PosBind *val;
+    } PAD_BINDS[] = {
+        {"input_b", btn_b},
+        {"input_a", btn_a},
+        {"input_x", btn_x},
+        {"input_y", btn_y},
+        {"input_l", btn_l1},
+        {"input_r", btn_r1},
+        {"input_l2", btn_l2},
+        {"input_r2", btn_r2},
+        {"input_select", btn_select},
+        {"input_start", btn_start},
+        {"input_l3", btn_l3},
+        {"input_r3", btn_r3},
+        {"input_up", btn_up},
+        {"input_down", btn_down},
+        {"input_left", btn_left},
+        {"input_right", btn_right},
     };
-    for (size_t i = 0; i < sizeof(PAD_BTNS) / sizeof(PAD_BTNS[0]); i++) {
-        if (PAD_BTNS[i].val[0]) {
-            fprintf(af, "%s = \"%s\"\n", PAD_BTNS[i].opt, PAD_BTNS[i].val);
-        }
+    for (size_t i = 0; i < sizeof(PAD_BINDS) / sizeof(PAD_BINDS[0]); i++) {
+        emit_pad_bind(af, PAD_BINDS[i].opt, PAD_BINDS[i].val);
     }
 
     fprintf(af, "input_l_x_plus_axis = \"+0\"\n");
     fprintf(af, "input_l_x_minus_axis = \"-0\"\n");
     fprintf(af, "input_l_y_plus_axis = \"+1\"\n");
     fprintf(af, "input_l_y_minus_axis = \"-1\"\n");
-    fprintf(af, "input_r_x_plus_axis = \"+2\"\n");
-    fprintf(af, "input_r_x_minus_axis = \"-2\"\n");
-    fprintf(af, "input_r_y_plus_axis = \"+3\"\n");
-    fprintf(af, "input_r_y_minus_axis = \"-3\"\n");
+    fprintf(af, "input_r_x_plus_axis = \"+3\"\n");
+    fprintf(af, "input_r_x_minus_axis = \"-3\"\n");
+    fprintf(af, "input_r_y_plus_axis = \"+4\"\n");
+    fprintf(af, "input_r_y_minus_axis = \"-4\"\n");
 
-    if (btn_select[0]) {
-        fprintf(af, "input_enable_hotkey_btn = \"%s\"\n", btn_select);
-        if (btn_x[0]) fprintf(af, "input_menu_toggle_btn = \"%s\"\n", btn_x);
-        if (btn_l1[0]) fprintf(af, "input_load_state_btn = \"%s\"\n", btn_l1);
-        if (btn_r1[0]) fprintf(af, "input_save_state_btn = \"%s\"\n", btn_r1);
-        if (btn_r2[0]) fprintf(af, "input_toggle_fast_forward_btn = \"%s\"\n", btn_r2);
+    if (btn_select) {
+        emit_pad_bind(af, "input_enable_hotkey", btn_select);
+        emit_pad_bind(af, "input_menu_toggle", btn_x);
+        emit_pad_bind(af, "input_load_state", btn_l1);
+        emit_pad_bind(af, "input_save_state", btn_r1);
+        emit_pad_bind(af, "input_toggle_fast_forward", btn_r2);
     }
 
     if (ferror(af) || fclose(af) != 0) {
