@@ -659,7 +659,7 @@ static void remove_session_dir(const char *session_dir) {
         (void)rmdir(root_sub);
     }
     if (snprintf(ra_auto, sizeof(ra_auto), "%s/input/autoconfig", session_dir) < PATH_MAX &&
-        snprintf(r36_cfg, sizeof(r36_cfg), "%s/r36s_Gamepad.cfg", ra_auto) < PATH_MAX) {
+        snprintf(r36_cfg, sizeof(r36_cfg), "%s/Microsoft X-Box 360 pad.cfg", ra_auto) < PATH_MAX) {
         (void)unlink(r36_cfg);
         (void)rmdir(ra_auto);
     }
