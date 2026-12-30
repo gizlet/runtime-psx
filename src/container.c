@@ -902,8 +902,24 @@ static int run_pid1_supervisor(const SupervisorCtx *ctx) {
         fprintf(stderr, "launch: mkdir %s: %s\n", staging_ra, strerror(errno));
         return 1;
     }
+    char rt1_fonts[PATH_MAX];
+    bool has_fonts = fmt_path(rt1_fonts, sizeof(rt1_fonts), "%s/share/fonts", ctx->runtime_1) &&
+                     is_dir(rt1_fonts);
+    char rt1_osd_font[PATH_MAX];
+    bool has_osd_font = has_fonts &&
+                        fmt_path(rt1_osd_font, sizeof(rt1_osd_font),
+                                 "%s/GizletSans-Regular.ttf", rt1_fonts) &&
+                        is_reg(rt1_osd_font);
+
+    RetroArchLaunchOpts launch_opts = {
+        .browse_dir = CONTAINER_CONTENT_DIR,
+        .gizlet_lang = ctx->cfg->env.lang,
+        .osd_font_path = has_osd_font
+            ? CONTAINER_RUNTIME_1 "/share/fonts/GizletSans-Regular.ttf"
+            : NULL,
+    };
     char err[512];
-    if (write_retroarch_input_cfg(ctx->input_sh, staging_ra, CONTAINER_CONTENT_DIR, err, sizeof(err)) != 0) {
+    if (write_retroarch_input_cfg(ctx->input_sh, staging_ra, &launch_opts, err, sizeof(err)) != 0) {
         fprintf(stderr, "launch: %s\n", err);
         return 1;
     }
@@ -957,10 +973,6 @@ static int run_pid1_supervisor(const SupervisorCtx *ctx) {
             extra_argv[extra_argc++] = a;
         }
     }
-
-    char rt1_fonts[PATH_MAX];
-    bool has_fonts = fmt_path(rt1_fonts, sizeof(rt1_fonts), "%s/share/fonts", ctx->runtime_1) &&
-                     is_dir(rt1_fonts);
 
     if (pivot_into_root(ctx->staging_root) != 0) {
         fprintf(stderr, "launch: pivot_root failed: %s\n", strerror(errno));

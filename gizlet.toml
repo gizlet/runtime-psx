@@ -1,6 +1,6 @@
 id = "io.gizlet.runtime-psx"
 name = "PlayStation Runtime"
-version = "0.1.1"
+version = "0.1.2"
 kind = "runtime"
 description = "Shared RetroArch + PCSX ReARMed (ARM64 Dynarec + NEON) PlayStation runtime for Gizlet OS."
 color = "#2C3A4F"

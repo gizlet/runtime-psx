@@ -67,6 +67,21 @@ forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
 absolute=$(find "$rootfs" -type l -lname '/*')
 [ -z "$absolute" ] || fail "absolute symlinks in runtime.sqfs: $absolute"
 
+[ -s "$rootfs/usr/share/doc/retroarch-assets/copyright" ] || fail "missing retroarch-assets copyright"
+for font_bin in \
+    bitmap10x10_eng.bin bitmap10x10_chn.bin bitmap10x10_jpn.bin \
+    bitmap10x10_kor.bin bitmap10x10_rus.bin bitmap6x10_eng.bin bitmap6x10_lse.bin; do
+    f="$rootfs/usr/share/libretro/assets/rgui/font/$font_bin"
+    [ -s "$f" ] || fail "missing RGUI bitmap font $font_bin"
+    magic=$(head -c 6 "$f")
+    [ "$magic" = "#RZIPv" ] || fail "unexpected RGUI font header in $font_bin: $magic"
+done
+for font_txt in bitmap10x10_chn.txt bitmap10x10_jpn.txt bitmap10x10_kor.txt; do
+    [ -s "$rootfs/usr/share/libretro/assets/rgui/font/$font_txt" ] || fail "missing RGUI font notice $font_txt"
+done
+grep -Fxq 'assets_directory = "/usr/share/libretro/assets"' "$rootfs/usr/share/gizlet-psx/gizlet.cfg" || \
+    fail "gizlet.cfg missing assets_directory"
+
 step "Assemble Runtime 1 fixture and extract qemu-aarch64 from forky debs"
 rt1_unpack=$work/rt1_unpack
 rt1=$work/rt1
@@ -257,6 +272,7 @@ PATH="$mock_bin:$PATH" \
     GIZLET_RUNTIME_1="$rt1" \
     GIZLET_RUNNER_ROOT="$rootfs" \
     GIZLET_APP_ID="io.test.psx" \
+    GIZLET_LANG="zh-CN" \
     "$launch_bin" run --dir="$content" --entry="roms/test.exe" --save="$save" \
         -- --max-frames=120 --verbose --appendconfig /save/headless.cfg \
         > "$work/e2e.log" 2>&1 || {
@@ -300,6 +316,9 @@ grep -Fq 'Appending config: "/run/retroarch/launch.cfg"' "$save/logs/retroarch.l
     fail "E2E did not load launch.cfg"
 }
 ! grep -Fq 'Failed to append config' "$save/logs/retroarch.log" || fail "Failed to append config in E2E log"
+! grep -Eiq 'missing.*rgui|rgui.*missing|缺少.*rgui' "$save/logs/retroarch.log" || fail "RGUI reported missing fonts"
+grep -Fxq 'assets_directory = "/usr/share/libretro/assets"' "$save/retroarch.cfg" || fail "retroarch.cfg missing assets_directory"
+grep -Fxq 'user_language = "12"' "$save/retroarch.cfg" || fail "retroarch.cfg missing user_language = 12"
 [ "$(find "$content" -type f | wc -l)" -eq 3 ] || fail "content dir was mutated!"
 
 step "Verify SIGTERM forwarding and child cleanup in bin/launch"
@@ -365,6 +384,7 @@ set -eu
     printf 'PIPEWIRE_CONFIG_DIR=%s\n' "${PIPEWIRE_CONFIG_DIR:-}"
     printf 'PIPEWIRE_MODULE_DIR=%s\n' "${PIPEWIRE_MODULE_DIR:-}"
     printf 'SPA_PLUGIN_DIR=%s\n' "${SPA_PLUGIN_DIR:-}"
+    /bin/grep -E '^(user_language|video_font_path) =' /run/retroarch/launch.cfg || true
     /usr/bin/core_probe --alsa-plugin \
         libasound_module_pcm_pipewire.so \
         /data/device/runtime/1/lib/alsa-lib/libasound_module_pcm_pipewire.so
@@ -393,11 +413,17 @@ EOF
 chmod 0755 "$probe_root/usr/bin/retroarch"
 
 pw_save_absent=$work/pw_save_absent
-mkdir -p "$pw_save_absent"
+mkdir -p "$pw_save_absent" "$rt1/share/fonts"
+printf 'placeholder-ttf\n' > "$rt1/share/fonts/GizletSans-Regular.ttf"
+chmod 0644 "$rt1/share/fonts/GizletSans-Regular.ttf"
 GIZLET_RUNTIME_1="$rt1" \
     GIZLET_RUNNER_ROOT="$probe_root" \
+    GIZLET_LANG="zh-CN" \
     "$launch_bin" run --dir="$content" --entry="roms/test.exe" --save="$pw_save_absent" -- --core psx
+rm -rf "$rt1/share/fonts"
 cat "$pw_save_absent/pw_probe.txt"
+grep -Fxq 'user_language = "12"' "$pw_save_absent/pw_probe.txt" || fail "missing user_language = 12 in launch.cfg"
+grep -Fxq 'video_font_path = "/data/device/runtime/1/share/fonts/GizletSans-Regular.ttf"' "$pw_save_absent/pw_probe.txt" || fail "missing video_font_path in launch.cfg"
 grep -Fxq 'ALSA_PLUGIN_DIR=/data/device/runtime/1/lib/alsa-lib' "$pw_save_absent/pw_probe.txt" || fail "missing ALSA_PLUGIN_DIR"
 grep -Fxq 'alsa_plugin_resolved=/data/device/runtime/1/lib/alsa-lib/libasound_module_pcm_pipewire.so' "$pw_save_absent/pw_probe.txt" || fail "ALSA snd_dlpath did not resolve Runtime 1 plugin dir"
 grep -Fxq 'alsa_plugin_loaded=1' "$pw_save_absent/pw_probe.txt" || fail "ALSA snd_dlopen did not load plugin from ALSA_PLUGIN_DIR"

@@ -35,3 +35,6 @@ http_file(
 
 debian = use_extension("//runtime:debian.bzl", "debian")
 use_repo(debian, "bookworm", "forky_build", "forky_runtime", "forky_test", "retroarch_source")
+
+rgui_fonts = use_extension("//runtime:rgui_fonts.bzl", "rgui_fonts")
+use_repo(rgui_fonts, "rgui_fonts")

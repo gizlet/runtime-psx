@@ -1,0 +1,76 @@
+{
+ "base_url": "https://raw.githubusercontent.com/libretro/retroarch-assets/76cc6cf03507429c5a136cb50d83a14e05430fcd/",
+ "commit": "76cc6cf03507429c5a136cb50d83a14e05430fcd",
+ "files": [
+  {
+   "filename": "COPYING",
+   "path": "COPYING",
+   "sha256": "469faa8457ffed7428f1c150f4d8682ce25f2d991a694eec544e661f43452f50",
+   "size": 18660
+  },
+  {
+   "filename": "bitmap10x10_chn.bin",
+   "path": "rgui/font/bitmap10x10_chn.bin",
+   "sha256": "d55f791e41cff9c1d7f677492693a663f9035a30db9a65b5fef32da74092411b",
+   "size": 226226
+  },
+  {
+   "filename": "bitmap10x10_chn.txt",
+   "path": "rgui/font/bitmap10x10_chn.txt",
+   "sha256": "6d7e37cc7bae4d09296152645ab3434880716ce16858a21daf815ce5e98721b1",
+   "size": 398
+  },
+  {
+   "filename": "bitmap10x10_eng.bin",
+   "path": "rgui/font/bitmap10x10_eng.bin",
+   "sha256": "152725f53903df1b36d1aaec34bf3ccaa38eb3bcee1dd357e067681cb7a81f5c",
+   "size": 1160
+  },
+  {
+   "filename": "bitmap10x10_jpn.bin",
+   "path": "rgui/font/bitmap10x10_jpn.bin",
+   "sha256": "bc12ed570c42bb4bb38068d97364387540e16440e3889df20ee161565354d298",
+   "size": 1906
+  },
+  {
+   "filename": "bitmap10x10_jpn.txt",
+   "path": "rgui/font/bitmap10x10_jpn.txt",
+   "sha256": "6d7e37cc7bae4d09296152645ab3434880716ce16858a21daf815ce5e98721b1",
+   "size": 398
+  },
+  {
+   "filename": "bitmap10x10_kor.bin",
+   "path": "rgui/font/bitmap10x10_kor.bin",
+   "sha256": "cc35beebf520d9292fe3773e6c009a0fbbc37fa047107a19d34abf1c4fa8771d",
+   "size": 14570
+  },
+  {
+   "filename": "bitmap10x10_kor.txt",
+   "path": "rgui/font/bitmap10x10_kor.txt",
+   "sha256": "40b69d65fa795a5849705cb9c2cf3bdeb2bc0ac1e048cf25718324a92e1955e2",
+   "size": 258
+  },
+  {
+   "filename": "bitmap10x10_rus.bin",
+   "path": "rgui/font/bitmap10x10_rus.bin",
+   "sha256": "c954323c5eae4993239431eb7bfbce7525c095982c738a7af1badec90ef32dc7",
+   "size": 622
+  },
+  {
+   "filename": "bitmap6x10_eng.bin",
+   "path": "rgui/font/bitmap6x10_eng.bin",
+   "sha256": "3b49c3fd9703257a45c6652e870e77b746d2b3d817ce74104679a24af7ac9a87",
+   "size": 991
+  },
+  {
+   "filename": "bitmap6x10_lse.bin",
+   "path": "rgui/font/bitmap6x10_lse.bin",
+   "sha256": "4b0707782153a74db27dfcd629f3e282b726fbf9e9452befefa442bbff524617",
+   "size": 1477
+  }
+ ],
+ "license": "CC-BY-4.0, M+, OFL-1.1",
+ "name": "retroarch-assets",
+ "repo": "https://github.com/libretro/retroarch-assets",
+ "version": "v1.22.0"
+}
