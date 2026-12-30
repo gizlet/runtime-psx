@@ -6,6 +6,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "bookworm_packages.lock.json",
     "build_packages.lock.json",
+    "rgui_fonts.lock.json",
     "runtime_packages.lock.json",
     "sources.lock.json",
     "test_packages.lock.json",
@@ -71,6 +72,7 @@ psx_runtime(
     out = "runtime.sqfs",
     pcsx_rearmed = ":pcsx_rearmed",
     retroarch = ":retroarch",
+    rgui_fonts = "@rgui_fonts//:files",
     root = ":build-root",
     runtime_debs = "@forky_runtime//:debs",
 )

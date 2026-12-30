@@ -17,6 +17,30 @@ install -D -m 0644 /in/config/gizlet.cfg "$runtime/usr/share/gizlet-psx/gizlet.c
 install -D -m 0644 /in/config/core-options.cfg "$runtime/usr/share/gizlet-psx/core-options.cfg"
 install -D -m 0644 /in/LICENSE "$runtime/usr/share/doc/runtime-psx/copyright"
 
+mkdir -p "$runtime/usr/share/libretro/assets/rgui/font" "$runtime/usr/share/doc/retroarch-assets"
+for f in /in/assets/bitmap*.bin /in/assets/bitmap*.txt; do
+    install -m 0644 "$f" "$runtime/usr/share/libretro/assets/rgui/font/$(basename "$f")"
+done
+{
+    cat <<'EOF'
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: retroarch-assets
+Source: https://github.com/libretro/retroarch-assets (tag v1.22.0, commit 76cc6cf03507429c5a136cb50d83a14e05430fcd)
+Files: usr/share/libretro/assets/rgui/font/*
+License: CC-BY-4.0, M+, OFL-1.1
+
+=== rgui/font/bitmap10x10_chn.txt ===
+EOF
+    cat /in/assets/bitmap10x10_chn.txt
+    printf '\n=== rgui/font/bitmap10x10_jpn.txt ===\n'
+    cat /in/assets/bitmap10x10_jpn.txt
+    printf '\n=== rgui/font/bitmap10x10_kor.txt ===\n'
+    cat /in/assets/bitmap10x10_kor.txt
+    printf '\n=== COPYING (CC-BY-4.0) ===\n'
+    cat /in/assets/COPYING
+} > "$runtime/usr/share/doc/retroarch-assets/copyright"
+chmod 0644 "$runtime/usr/share/doc/retroarch-assets/copyright"
+
 # /lib must be a real empty directory (never a symlink) so bin/launch mounts a
 # tmpfs there and bind-mounts Runtime 1's ld-linux-aarch64.so.1 onto it.
 rm -rf "$runtime/lib" "$runtime/lib64"
@@ -75,11 +99,22 @@ for required in \
     usr/share/gizlet-psx/core-options.cfg \
     usr/share/doc/retroarch/copyright \
     usr/share/doc/retroarch/COPYING \
+    usr/share/doc/retroarch-assets/copyright \
     usr/share/doc/libretro-pcsx-rearmed/copyright \
     usr/share/doc/libretro-pcsx-rearmed/COPYING \
     usr/share/doc/runtime-psx/copyright \
     usr/lib/aarch64-linux-gnu/libretro/pcsx_rearmed_libretro.so \
-    usr/share/libretro/info/pcsx_rearmed_libretro.info; do
+    usr/share/libretro/info/pcsx_rearmed_libretro.info \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_eng.bin \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_chn.bin \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_jpn.bin \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_kor.bin \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_rus.bin \
+    usr/share/libretro/assets/rgui/font/bitmap6x10_eng.bin \
+    usr/share/libretro/assets/rgui/font/bitmap6x10_lse.bin \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_chn.txt \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_jpn.txt \
+    usr/share/libretro/assets/rgui/font/bitmap10x10_kor.txt; do
     [ -e "$runtime/$required" ] || { echo "ERROR: missing $required in runtime" >&2; exit 1; }
 done
 

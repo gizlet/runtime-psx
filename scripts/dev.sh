@@ -48,13 +48,13 @@ case ${1:-} in
         version=$("$python" -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$staging/manifest.json")
 
         extract_docs_from_sqfs "$staging/runtime.sqfs" "$docs_tmp"
-        "$python" scripts/notice.py runtime/sources.lock.json runtime/upstream.lock.json \
+        "$python" scripts/notice.py runtime/sources.lock.json runtime/upstream.lock.json runtime/rgui_fonts.lock.json \
             "$docs_tmp/usr/share/doc" "$version" "$staging/NOTICE.md"
         cp "$staging/NOTICE.md" "$dist/sources/io.gizlet.runtime-psx-$version-NOTICE.md"
 
         "$python" scripts/pack.py "$staging" "$dist"
-        "$python" scripts/sources.py runtime/sources.lock.json runtime/upstream.lock.json "$version" \
-            "$dist/sources/io.gizlet.runtime-psx-$version-source.tar"
+        "$python" scripts/sources.py runtime/sources.lock.json runtime/upstream.lock.json runtime/rgui_fonts.lock.json \
+            "$version" "$dist/sources/io.gizlet.runtime-psx-$version-source.tar"
         ls -lh "$dist" "$dist/sources"
         ;;
     smoke)

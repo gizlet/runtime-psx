@@ -477,17 +477,66 @@ static int parse_sh_payload(const char *sh_text, KvStore *store, char *err, size
     return 0;
 }
 
+static bool lang_prefix_match(const char *s, const char *prefix) {
+    while (*prefix) {
+        if (tolower((unsigned char)*s) != tolower((unsigned char)*prefix)) {
+            return false;
+        }
+        s++;
+        prefix++;
+    }
+    return *s == '\0' || *s == '-' || *s == '_' || *s == '.' || *s == '@';
+}
+
+int retroarch_lang_from_gizlet_env(const char *gizlet_lang) {
+    if (!gizlet_lang) return -1;
+    while (*gizlet_lang == ' ' || *gizlet_lang == '\t' ||
+           *gizlet_lang == '\n' || *gizlet_lang == '\r') {
+        gizlet_lang++;
+    }
+    if (!gizlet_lang[0]) return -1;
+
+    static const struct {
+        const char *prefix;
+        int ra_lang;
+    } LANG_TABLE[] = {
+        {"zh-tw", 11}, {"zh_tw", 11},
+        {"zh-hk", 11}, {"zh_hk", 11},
+        {"zh-mo", 11}, {"zh_mo", 11},
+        {"zh-hant", 11}, {"zh_hant", 11},
+        {"zh", 12},
+        {"ja", 1},
+        {"ko", 10},
+        {"ru", 9},
+        {"en", 0},
+    };
+    for (size_t i = 0; i < sizeof(LANG_TABLE) / sizeof(LANG_TABLE[0]); i++) {
+        if (lang_prefix_match(gizlet_lang, LANG_TABLE[i].prefix)) {
+            return LANG_TABLE[i].ra_lang;
+        }
+    }
+    return 0;
+}
+
+static bool valid_cfg_path_value(const char *s) {
+    if (!s || !s[0]) return false;
+    for (const char *p = s; *p; p++) {
+        if (*p == '"' || *p == '\r' || *p == '\n') return false;
+    }
+    return true;
+}
+
 int write_retroarch_input_cfg(const char *sh_text, const char *out_dir,
-                              const char *browse_dir, char *err, size_t err_cap) {
-    if (!browse_dir || !browse_dir[0]) {
+                              const RetroArchLaunchOpts *opts,
+                              char *err, size_t err_cap) {
+    if (!opts || !valid_cfg_path_value(opts->browse_dir)) {
         snprintf(err, err_cap, "input-config: invalid browse directory");
         return -1;
     }
-    for (const char *p = browse_dir; *p; p++) {
-        if (*p == '"' || *p == '\r' || *p == '\n') {
-            snprintf(err, err_cap, "input-config: invalid browse directory");
-            return -1;
-        }
+    if (opts->osd_font_path && opts->osd_font_path[0] &&
+        !valid_cfg_path_value(opts->osd_font_path)) {
+        snprintf(err, err_cap, "input-config: invalid OSD font path");
+        return -1;
     }
 
     KvStore store;
@@ -546,7 +595,14 @@ int write_retroarch_input_cfg(const char *sh_text, const char *out_dir,
         return -1;
     }
 
-    fprintf(lf, "rgui_browser_directory = \"%s\"\n", browse_dir);
+    fprintf(lf, "rgui_browser_directory = \"%s\"\n", opts->browse_dir);
+    int ra_lang = retroarch_lang_from_gizlet_env(opts->gizlet_lang);
+    if (ra_lang >= 0) {
+        fprintf(lf, "user_language = \"%d\"\n", ra_lang);
+    }
+    if (opts->osd_font_path && opts->osd_font_path[0]) {
+        fprintf(lf, "video_font_path = \"%s\"\n", opts->osd_font_path);
+    }
     fprintf(lf, "menu_swap_ok_cancel_buttons = \"%s\"\n", swap_ab ? "true" : "false");
     fprintf(lf, "input_analog_deadzone = \"%s\"\n", dz_left);
 
