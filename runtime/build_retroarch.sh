@@ -21,11 +21,11 @@ chroot "$sysroot" /usr/bin/env -i \
 
         LDFLAGS="-Wl,--as-needed" ./configure --prefix=/usr \
             --disable-x11 --disable-wayland --disable-qt --disable-sdl --disable-sdl2 \
-            --disable-ffmpeg --disable-networking --disable-ssl --disable-builtinmbedtls \
+            --disable-ffmpeg --disable-ssl --disable-builtinmbedtls \
             --disable-builtinbearssl --disable-builtinflac --disable-builtinzlib \
             --disable-builtinglslang --disable-pulse --disable-jack --disable-pipewire \
             --disable-oss --disable-v4l2 --disable-libusb --disable-dbus --disable-vulkan \
-            --disable-cheevos --disable-discord --disable-translate --disable-microphone \
+            --disable-discord --disable-translate --disable-microphone \
             --disable-update_assets --disable-update_cores --disable-cg \
             --disable-materialui --disable-xmb --disable-ozone --enable-rgui \
             --enable-kms --enable-egl --enable-opengles --enable-opengles3 \
@@ -52,13 +52,27 @@ chroot "$sysroot" /usr/bin/env -i \
 
         ./retroarch --version | grep -q "1\.22\.2" || { ./retroarch --version >&2; exit 1; }
         ./retroarch --features > /tmp/features.txt 2>&1
-        for feature in KMS EGL OpenGLES UDEV ALSA FreeType; do
+        for feature in KMS EGL OpenGLES UDEV ALSA FreeType Netplay; do
             grep -Eq "^[[:space:]]*$feature[[:space:]]+-.*: yes$" /tmp/features.txt || {
                 echo "RetroArch lacks $feature" >&2
                 cat /tmp/features.txt >&2
                 exit 1
             }
         done
+        grep -Eq "^[[:space:]]*Network Command[[:space:]]+-.*: yes$" /tmp/features.txt || {
+            echo "RetroArch lacks Network Command" >&2
+            cat /tmp/features.txt >&2
+            exit 1
+        }
+        if grep -Eq "^[[:space:]]*SSL[[:space:]]+-.*: yes$" /tmp/features.txt; then
+            echo "RetroArch unexpectedly enabled SSL" >&2
+            cat /tmp/features.txt >&2
+            exit 1
+        fi
+        grep -aFq "READ_CORE_RAM" retroarch || {
+            echo "RetroArch lacks READ_CORE_RAM" >&2
+            exit 1
+        }
 
         mkdir -p /tmp/stage/usr/bin /tmp/stage/usr/share/doc/retroarch
         install -m 0755 retroarch /tmp/stage/usr/bin/retroarch

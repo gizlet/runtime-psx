@@ -37,7 +37,7 @@ bin/launch --version | --help
 
 ## What `runtime.sqfs` Contains
 
-- **RetroArch `1.22.2+dfsg-3`**: built from pinned Debian `forky` source (`20261208T000000Z`) with KMSDRM, EGL, GLES3, udev, ALSA, FreeType, and zlib (without X11/Wayland/Qt/SDL/FFmpeg/Vulkan/PulseAudio/networking). Defaults live in `/usr/share/gizlet-psx/` (`defaults.cfg`, `gizlet.cfg`, `core-options.cfg`).
+- **RetroArch `1.22.2+dfsg-3`**: built from pinned Debian `forky` source (`20261208T000000Z`) with KMSDRM, EGL, GLES3, udev, ALSA, FreeType, zlib, and LAN-only Netplay / local UDP command interface (`READ_CORE_RAM`) (without X11/Wayland/Qt/SDL/FFmpeg/Vulkan/PulseAudio/TLS). Defaults live in `/usr/share/gizlet-psx/` (`defaults.cfg`, `gizlet.cfg`, `core-options.cfg`).
 - **`pcsx_rearmed_libretro.so`**: built from pinned upstream `libretro/pcsx_rearmed` (`e18c57469424764a191275868fa292da5899cb42`) with `platform=unix`, `ARCH=aarch64`, `DYNAREC=ari64`, `NDRC_THREAD=1`, `BUILTIN_GPU=neon`, `HAVE_CHD=1`, `USE_MINIZ=0` (linking Runtime 1 `libz.so.1`), `USE_ASYNC_CDROM=1`, `USE_ASYNC_GPU=1`, `USE_ASYNC_SPU=1`, `HAVE_PHYSICAL_CDROM=0`, tuned for RK3326 (`-mtune=cortex-a35`).
 - **`libretro-core-info`**, **`libxkbcommon0`**, **`libxxhash0`**, **`xkb-data`** from pinned Debian `forky` (`20261208T000000Z`).
 - **No duplicate system libraries**: `libc6`, `ld-linux-aarch64.so.1`, `libstdc++`, `libgcc_s`, Mesa/GLVND/GBM/DRM/LLVM, ALSA, PipeWire, SDL, `libudev`, `zlib`, `zstd`, `FLAC`, `freetype`, `libpng16`, and `gconv` are never bundled; `runtime/build_runtime.sh` fails the build if any appear.
