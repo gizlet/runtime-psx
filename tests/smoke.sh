@@ -81,6 +81,16 @@ for font_txt in bitmap10x10_chn.txt bitmap10x10_jpn.txt bitmap10x10_kor.txt; do
 done
 grep -Fxq 'assets_directory = "/usr/share/libretro/assets"' "$rootfs/usr/share/gizlet-psx/gizlet.cfg" || \
     fail "gizlet.cfg missing assets_directory"
+for cfg_line in \
+    'netplay_public_announce = "false"' \
+    'netplay_nat_traversal = "false"' \
+    'netplay_use_mitm_server = "false"' \
+    'cheevos_enable = "false"'; do
+    grep -Fxq "$cfg_line" "$rootfs/usr/share/gizlet-psx/gizlet.cfg" || \
+        fail "gizlet.cfg missing $cfg_line"
+done
+grep -Fxq 'menu_show_advanced_settings = "true"' "$rootfs/usr/share/gizlet-psx/defaults.cfg" || \
+    fail "defaults.cfg missing menu_show_advanced_settings = true"
 
 step "Assemble Runtime 1 fixture and extract qemu-aarch64 from forky debs"
 rt1_unpack=$work/rt1_unpack
@@ -167,12 +177,22 @@ $cpu "$launch_bin" --help 2>&1 | grep -q 'usage: launch run' || fail "launch --h
 ra_run="$cpu $ld_so --library-path $lib_path $rootfs/usr/bin/retroarch"
 $ra_run --version 2>&1 | grep -q '1\.22\.2' || { $ra_run --version; fail "unexpected retroarch version"; }
 $ra_run --features > "$work/features.txt" 2>&1
-for feature in KMS EGL OpenGLES UDEV ALSA FreeType; do
+for feature in KMS EGL OpenGLES UDEV ALSA FreeType Netplay; do
     grep -Eq "^[[:space:]]*$feature[[:space:]]+-.*: yes$" "$work/features.txt" || {
         cat "$work/features.txt" >&2
         fail "RetroArch lacks $feature"
     }
 done
+grep -Eq '^[[:space:]]*Network Command[[:space:]]+-.*: yes$' "$work/features.txt" || {
+    cat "$work/features.txt" >&2
+    fail "RetroArch lacks Network Command"
+}
+if grep -Eq '^[[:space:]]*SSL[[:space:]]+-.*: yes$' "$work/features.txt"; then
+    cat "$work/features.txt" >&2
+    fail "RetroArch unexpectedly enabled SSL"
+fi
+grep -aFq 'READ_CORE_RAM' "$rootfs/usr/bin/retroarch" || \
+    fail "RetroArch lacks READ_CORE_RAM"
 
 roms=$work/roms
 python3 -I "$make_psx_exe" "$roms"
